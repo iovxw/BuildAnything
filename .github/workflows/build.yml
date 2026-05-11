@@ -1,0 +1,30 @@
+name: Build
+on:
+  workflow_dispatch:
+    inputs:
+      debug_enabled:
+        type: boolean
+        description: 'Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)'
+        required: false
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest # ubuntu-24.04-arm, ubuntu-24.04-riscv
+    permissions:
+        contents: write # Create release
+    steps:
+      - uses: actions/checkout@v4
+      # Enable tmate debugging of manually-triggered workflows if the input option was provided
+      - name: Setup debug tmate session
+        uses: mxschmitt/action-tmate@v3
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled }}
+        with:
+          limit-access-to-actor: true
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          path: out/*
+          if-no-files-found: error
+          overwrite: true
+          include-hidden-files: yes
